@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Surveillance Électrique IA | Tableau de Bord SCADA Industriel</title>
+  <meta name="description" content="Système de surveillance des risques électriques industriels basé sur l'IA — tableau de bord SCADA en temps réel pour la sécurité électrique des zones d'usine, la détection d'anomalies et l'analyse des risques." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ─── BARRE LATÉRALE ──────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">RiskGuard IA</span>
+        <span class="brand-sub">Moniteur Industriel</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-section="dashboard" onclick="switchSection('dashboard',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Tableau de Bord
+      </a>
+      <a href="#" class="nav-item" data-section="factory" onclick="switchSection('factory',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20V8l6-4v12M8 20V8l6-4v12M14 20V8l6-4v12"/><line x1="2" y1="20" x2="20" y2="20"/></svg>
+        Plan d'Usine
+      </a>
+      <a href="#" class="nav-item" data-section="analytics" onclick="switchSection('analytics',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Analytique
+      </a>
+      <a href="#" class="nav-item" data-section="alerts" onclick="switchSection('alerts',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        Alertes
+        <span class="nav-badge" id="nav-badge">0</span>
+      </a>
+      <a href="#" class="nav-item" data-section="controls" onclick="switchSection('controls',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        Commandes
+      </a>
+    </nav>
+
+    <div class="sidebar-status">
+      <div class="sys-status-dot" id="sys-status-dot"></div>
+      <span id="sys-status-text">Système en ligne</span>
+    </div>
+  </aside>
+
+  <!-- ─── CONTENU PRINCIPAL ────────────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- BARRE SUPÉRIEURE -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()">
+          <span></span><span></span><span></span>
+        </button>
+        <h1 class="page-title" id="page-title">Vue d'Ensemble</h1>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-clock" id="clock"></div>
+        <div class="topbar-alert-btn" id="topbar-alert-btn" onclick="switchSection('alerts', document.querySelector('[data-section=alerts]'))">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="alert-count" id="alert-count">0</span>
+        </div>
+        <div class="topbar-user">
+          <div class="user-avatar">IN</div>
+          <span>Ing. Administrateur</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ══ SECTION : TABLEAU DE BORD ════════════════════════════════════ -->
+    <section class="section active" id="section-dashboard">
+
+      <!-- Rangée KPI -->
+      <div class="kpi-row">
+        <div class="kpi-card safe" id="kpi-overall">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-label">Niveau de Risque Global</span>
+            <span class="kpi-value" id="kpi-risk-val">--</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-label">Zones Actives</span>
+            <span class="kpi-value" id="kpi-zones">3 / 3</span>
+          </div>
+        </div>
+        <div class="kpi-card" id="kpi-alerts-card">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-label">Alertes Actives</span>
+            <span class="kpi-value" id="kpi-alerts-val">0</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-label">Temps de Fonctionnement</span>
+            <span class="kpi-value" id="kpi-uptime">00:00:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grille des zones -->
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M2 12h20M12 2v20"/></svg>
+        Surveillance des Zones
+      </div>
+      <div class="zone-grid" id="zone-grid">
+        <!-- Généré par JS -->
+      </div>
+
+      <!-- Mini graphiques -->
+      <div class="section-title" style="margin-top:2rem;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Flux Capteurs en Direct
+      </div>
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">Courant (A) — Toutes les Zones</span>
+            <span class="chart-badge">EN DIRECT</span>
+          </div>
+          <canvas id="chart-current" height="160"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">Température (°C) — Toutes les Zones</span>
+            <span class="chart-badge">EN DIRECT</span>
+          </div>
+          <canvas id="chart-temp" height="160"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ══ SECTION : PLAN D'USINE ════════════════════════════════════════ -->
+    <section class="section" id="section-factory">
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20V8l6-4v12M8 20V8l6-4v12M14 20V8l6-4v12"/></svg>
+        Plan d'Usine — Vue des Zones
+      </div>
+      <div class="factory-wrapper">
+        <div class="factory-map" id="factory-map">
+          <!-- Plan SVG généré par JS -->
+        </div>
+        <div class="zone-detail-panel" id="zone-detail-panel">
+          <div class="zone-detail-header">
+            <span class="zone-detail-title" id="zone-detail-title">Sélectionner une Zone</span>
+            <button class="close-btn" onclick="closeZoneDetail()">✕</button>
+          </div>
+          <div class="zone-detail-body" id="zone-detail-body">
+            <p style="color:var(--text-muted); text-align:center; padding:2rem 0;">Cliquez sur une zone du plan pour afficher ses détails</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ SECTION : ANALYTIQUE ══════════════════════════════════════════ -->
+    <section class="section" id="section-analytics">
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Analytique des Risques &amp; Estimation IA
+      </div>
+
+      <div class="ai-banner">
+        <div class="ai-banner-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <div>
+          <strong>Estimation des Risques par IA</strong>
+          <p>Les scores de risque sont calculés à l'aide d'un modèle pondéré combinant la charge de courant, les relevés de température et la détection d'anomalies par variation. Les scores supérieurs à 70 déclenchent des alertes automatiques.</p>
+        </div>
+      </div>
+
+      <div class="analytics-grid" id="analytics-grid">
+        <!-- Généré par JS -->
+      </div>
+
+      <div class="charts-row" style="margin-top:1.5rem;">
+        <div class="chart-card wide">
+          <div class="chart-header">
+            <span class="chart-title">Courant dans le Temps (A) — Par Zone</span>
+            <span class="chart-badge">EN DIRECT</span>
+          </div>
+          <canvas id="chart-current-analytics" height="180"></canvas>
+        </div>
+      </div>
+      <div class="charts-row" style="margin-top:1.5rem;">
+        <div class="chart-card wide">
+          <div class="chart-header">
+            <span class="chart-title">Température dans le Temps (°C) — Par Zone</span>
+            <span class="chart-badge">EN DIRECT</span>
+          </div>
+          <canvas id="chart-temp-analytics" height="180"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ SECTION : ALERTES ═════════════════════════════════════════════ -->
+    <section class="section" id="section-alerts">
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        Journal des Alertes &amp; Incidents
+      </div>
+      <div class="alerts-layout">
+        <div class="alerts-panel">
+          <div class="alerts-panel-header">
+            <span>Alertes Actives</span>
+            <button class="btn-secondary" onclick="clearAlerts()">Tout Effacer</button>
+          </div>
+          <div class="alerts-list" id="active-alerts-list">
+            <div class="no-alerts">Aucune alerte active. Système nominal.</div>
+          </div>
+        </div>
+        <div class="alerts-panel">
+          <div class="alerts-panel-header">
+            <span>Historique des Incidents</span>
+          </div>
+          <div class="alerts-list" id="incident-history-list">
+            <div class="no-alerts">Aucun incident enregistré.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ SECTION : COMMANDES ══════════════════════════════════════════ -->
+    <section class="section" id="section-controls">
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        Commandes d'Alimentation des Zones
+      </div>
+      <div class="controls-warning">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Attention : Ces commandes sont réservées aux situations d'urgence uniquement. Couper l'alimentation d'une zone arrêtera toutes les opérations.
+      </div>
+      <div class="controls-grid" id="controls-grid">
+        <!-- Généré par JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ─── NOTIFICATION TOAST ─────────────────────────────────────────────── -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- ─── MODAL DÉTAIL ZONE (vue tableau de bord) ──────────────────────── -->
+  <div class="modal-backdrop" id="modal-backdrop" onclick="closeModal()"></div>
+  <div class="modal" id="zone-modal">
+    <div class="modal-header">
+      <span id="modal-title">Détail de la Zone</span>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
